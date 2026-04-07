@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopDemo — Products</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <span class="logo">ShopDemo</span>
+    <div class="navbar-actions">
+      <a href="cart.html">
+        <button class="cart-btn">
+          🛒 Cart <span class="cart-badge" id="cart-count">0</span>
+        </button>
+      </a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h1>All Products</h1>
+      <p>Browse our collection and find something you'll love.</p>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <input
+        type="text"
+        id="search"
+        class="search-input"
+        placeholder="Search products..."
+      />
+      <div class="filter-group">
+        <button class="filter-btn active" data-category="all">All</button>
+        <button class="filter-btn" data-category="electronics">Electronics</button>
+        <button class="filter-btn" data-category="apparel">Apparel</button>
+        <button class="filter-btn" data-category="home">Home</button>
+        <button class="filter-btn" data-category="sports">Sports</button>
+        <!-- "Toys" category has 0 products → triggers Bug #1 -->
+        <button class="filter-btn" data-category="toys">Toys</button>
+      </div>
+    </div>
+
+    <!-- Product grid (populated by products.js) -->
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="products.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopDemo — Checkout</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="index.html" class="logo">ShopDemo</a>
+    <div class="navbar-actions">
+      <a href="cart.html">
+        <button class="cart-btn">
+          🛒 Cart <span class="cart-badge" id="cart-count">0</span>
+        </button>
+      </a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h1>Checkout</h1>
+      <p>Complete your order below.</p>
+    </div>
+
+    <div class="checkout-layout">
+
+      <!-- Left: Checkout form -->
+      <div id="checkout-form">
+
+        <!-- Contact info -->
+        <div class="form-section" style="margin-bottom:1.25rem;">
+          <h2>Contact Information</h2>
+          <div class="form-group">
+            <label for="full-name">Full Name</label>
+            <input type="text" id="full-name" placeholder="Jane Smith" />
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" placeholder="jane@example.com" />
+          </div>
+        </div>
+
+        <!-- Shipping address -->
+        <div class="form-section" style="margin-bottom:1.25rem;">
+          <h2>Shipping Address</h2>
+          <div class="form-group">
+            <label for="address">Street Address</label>
+            <input type="text" id="address" placeholder="123 Main St" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="city">City</label>
+              <input type="text" id="city" placeholder="New York" />
+            </div>
+            <div class="form-group">
+              <label for="zip">ZIP Code</label>
+              <input type="text" id="zip" placeholder="10001" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment -->
+        <div class="form-section">
+          <h2>Payment Details</h2>
+          <div class="form-group">
+            <label for="card-number">Card Number</label>
+            <input type="text" id="card-number" placeholder="4242 4242 4242 4242" maxlength="19" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="card-expiry">Expiry</label>
+              <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" />
+            </div>
+            <div class="form-group">
+              <label for="card-cvv">CVV</label>
+              <input type="text" id="card-cvv" placeholder="123" maxlength="3" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Place order — triggers fake API call (Bug #3 variant) -->
+        <button class="place-order-btn" id="place-order-btn">Place Order</button>
+      </div>
+
+      <!-- Right: Order summary -->
+      <div class="order-summary">
+        <div class="section-title" style="padding:0;margin-bottom:1rem;">Order Summary</div>
+
+        <div id="order-items-list" class="order-items-list">
+          <!-- Populated by cart.js -->
+        </div>
+
+        <div style="margin-top:1rem;">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="order-subtotal">$0.00</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping</span>
+            <span id="order-shipping">$4.99</span>
+          </div>
+          <div class="summary-row total">
+            <span>Total</span>
+            <span id="order-total">$0.00</span>
+          </div>
+        </div>
+
+        <div style="margin-top:1.25rem;padding:1rem;background:#f9f7ff;border-radius:8px;border:1px solid #e0d8ff;">
+          <div style="font-size:0.8rem;color:#6c47ff;font-weight:600;margin-bottom:4px;">Secure Checkout</div>
+          <div style="font-size:0.78rem;color:#888;">Your payment info is never stored. This is a demo.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <script src="cart.js"></script>
+</body>
+</html>
