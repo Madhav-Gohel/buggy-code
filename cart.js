@@ -20,8 +20,12 @@ const PRODUCT_CATALOG = [
 // ---------------------------------------------------------------
 function loadCart() {
   const raw = localStorage.getItem("cart") || "[]";
-  // BUG: no try/catch — a malformed string kills the page
-  return JSON.parse(raw);
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error("Failed to parse cart from localStorage:", e);
+    return [];
+  }
 }
 
 function saveCart(cart) {
@@ -42,8 +46,8 @@ function applyDiscount(total, discountCode) {
     showCartToast("Invalid discount code");
     return total;
   }
-  // BUG: multiplies by the percentage value instead of the multiplier
-  const discounted = total * pct;   // should be total * (1 - pct/100)
+  // FIXED: multiply by the correct multiplier (1 - pct/100)
+  const discounted = total * (1 - pct / 100);
   showCartToast(`Discount applied! (${pct}% off)`);
   appliedDiscount = pct;
   return discounted;
@@ -59,7 +63,7 @@ function getShippingCost(method) {
   switch (method) {
     case "standard":
       cost = 4.99;
-      // BUG: missing break — falls through to "express"
+      break;
     case "express":
       cost = 12.99;
       break;
@@ -81,8 +85,9 @@ function calcSubtotal(cart) {
   return cart.reduce((sum, item) => {
     const product = PRODUCT_CATALOG.find(p => p.id === item.id);
     if (!product) return sum;
-    // BUG: item.qty may be NaN if the user cleared the input field
-    return sum + product.price * item.qty;
+    // FIXED: validate that item.qty is a valid number
+    const qty = isNaN(item.qty) ? 0 : item.qty;
+    return sum + product.price * qty;
   }, 0);
 }
 
@@ -125,8 +130,6 @@ function renderCart() {
           <button class="qty-btn" data-action="inc" data-id="${item.id}">+</button>
         </div>
         <div class="cart-item-total">$${lineTotal}</div>
-        <!-- BUG #7: data-id is a string in the DOM; removal compares with ===
-             against a number in PRODUCT_CATALOG — mismatch, item never removes -->
         <button class="remove-btn" data-id="${item.id}">Remove</button>
       </div>`;
   }).join("");
@@ -141,13 +144,9 @@ function renderCart() {
   // ---------------------------------------------------------------
   const applyBtn = document.getElementById("apply-discount");
   if (applyBtn) {
-    applyBtn.addEventListener("click", () => {
-      const code = document.getElementById("discount-code").value;
-      const cart2 = loadCart();
-      let subtotal = calcSubtotal(cart2);
-      const newTotal = applyDiscount(subtotal, code);
-      document.getElementById("summary-total").textContent = "$" + newTotal.toFixed(2);
-    });
+    // FIXED: remove old listener before adding new one
+    applyBtn.removeEventListener("click", handleApplyDiscount);
+    applyBtn.addEventListener("click", handleApplyDiscount);
   }
 
   // Qty +/− buttons
@@ -167,7 +166,8 @@ function renderCart() {
         // Should be: item.qty = Math.max(1, item.qty - 1)
         // Instead allows qty to go to 0, -1, -2 ...
         // -------------------------------------------------------
-        item.qty -= 1;   // BUG: no guard
+        // FIXED: ensure qty never goes below 1
+        item.qty = Math.max(1, item.qty - 1);
       }
 
       saveCart(cart3);
@@ -179,12 +179,17 @@ function renderCart() {
   container.querySelectorAll(".qty-input").forEach(input => {
     input.addEventListener("change", () => {
       const id = parseInt(input.dataset.id);
-      // BUG #5: parseInt("") === NaN — no validation
+      // FIXED: validate that newQty is a valid number
       const newQty = parseInt(input.value);
+      if (isNaN(newQty) || newQty < 1) {
+        showCartToast("Please enter a valid quantity (1 or more)");
+        renderCart();
+        return;
+      }
       const cart4 = loadCart();
       const item = cart4.find(i => i.id === id);
       if (!item) return;
-      item.qty = newQty;   // NaN propagates here
+      item.qty = newQty;
       saveCart(cart4);
       renderCart();
     });
@@ -198,10 +203,10 @@ function renderCart() {
       // but PRODUCT_CATALOG ids are NUMBERs. The strict ===
       // comparison in filter never matches, so the item stays.
       // -------------------------------------------------------
-      const idFromDom = btn.dataset.id;  // "1", "2", etc. (string)
+      // FIXED: convert idFromDom to number for comparison
+      const idFromDom = parseInt(btn.dataset.id);
       const cart5 = loadCart();
-      // BUG: should be: cart5.filter(i => i.id !== parseInt(idFromDom))
-      const updated = cart5.filter(i => i.id !== idFromDom);  // always false
+      const updated = cart5.filter(i => i.id !== idFromDom);
       saveCart(updated);
       renderCart();
     });
@@ -212,6 +217,14 @@ function renderCart() {
   if (shippingSelect) {
     shippingSelect.addEventListener("change", () => updateSummary(loadCart()));
   }
+}
+
+function handleApplyDiscount() {
+  const code = document.getElementById("discount-code").value;
+  const cart2 = loadCart();
+  let subtotal = calcSubtotal(cart2);
+  const newTotal = applyDiscount(subtotal, code);
+  document.getElementById("summary-total").textContent = "$" + newTotal.toFixed(2);
 }
 
 function updateSummary(cart) {

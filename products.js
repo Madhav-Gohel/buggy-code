@@ -15,6 +15,17 @@ const PRODUCTS = [
 let currentCategory = "all";
 
 // ---------------------------------------------------------------
+// BUG #2 simulation: productFilter const declared BEFORE use
+// to avoid temporal dead zone issues
+// ---------------------------------------------------------------
+const productFilter = function(query) {
+  return PRODUCTS.filter(p =>
+    p.name.toLowerCase().includes(query) ||
+    p.desc.toLowerCase().includes(query)
+  );
+};
+
+// ---------------------------------------------------------------
 // BUG #3 — Unhandled Promise Rejection
 // fetch() to a nonexistent API endpoint on page load.
 // The .then() assumes data is an array but never handles the
@@ -24,7 +35,13 @@ fetch("/api/products")
   .then(res => res.json())
   .then(data => {
     // would merge server products — but the request always fails
-    data.forEach(p => PRODUCTS.push(p));
+    if (Array.isArray(data)) {
+      data.forEach(p => PRODUCTS.push(p));
+    }
+  })
+  .catch(err => {
+    // FIXED: handle the error gracefully
+    console.error("Failed to fetch products from API:", err);
   });
 
 // ---------------------------------------------------------------
@@ -40,29 +57,18 @@ function initSearch() {
 
   searchInput.addEventListener("input", function () {
     const query = searchInput.value.toLowerCase();
-    // BUG: filterProducts is called here during the event, but
-    // because of how the code is structured across scripts,
-    // if a second script shadow-declares filterProducts as a
-    // const, this call resolves to undefined at runtime in
-    // strict mode builds. Simulated below by calling the
-    // not-yet-assigned const before it gets assigned:
-    applySearchFilter(query);   // delegates to function below
+    // FIXED: productFilter is now declared before this function
+    applySearchFilter(query);
   });
 }
 
-// BUG #2 simulation: applySearchFilter calls filterByQuery which
-// intentionally references a symbol that doesn't exist yet when
-// the search event first fires (the variable is in the temporal
-// dead zone on first rapid keystroke in some engine paths).
 function applySearchFilter(query) {
-  // Intentional: references `productFilter` which is a const
-  // declared in a block below — causes ReferenceError on call
-  // because the const hasn't been initialised yet at module load.
   try {
-    const results = productFilter(query); // ReferenceError
+    const results = productFilter(query);
     renderProducts(results);
   } catch (e) {
     // Re-throw so the browser extension can capture it
+    console.error("Search filter error:", e);
     throw e;
   }
 }
@@ -83,19 +89,15 @@ function filterByCategory(category) {
     ? [...PRODUCTS]
     : PRODUCTS.filter(p => p.category === category);
 
-  // BUG: reads .name on filtered[0] even when filtered is empty
-  console.log("First result name:", filtered[0].name);   // TypeError if empty
+  // FIXED: check if filtered array has items before accessing [0]
+  if (filtered.length > 0) {
+    console.log("First result name:", filtered[0].name);
+  } else {
+    console.log("No products found in category:", category);
+  }
 
   renderProducts(filtered);
 }
-
-// `productFilter` — const declared *after* applySearchFilter uses it (TDZ bug)
-const productFilter = function(query) {
-  return PRODUCTS.filter(p =>
-    p.name.toLowerCase().includes(query) ||
-    p.desc.toLowerCase().includes(query)
-  );
-};
 
 // ---------------------------------------------------------------
 //  Rendering
@@ -137,9 +139,14 @@ function addToCart(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
   if (!product) return;
 
-  // BUG #6 surface: load cart without try/catch (done in cart.js,
-  // but here we also blindly parse to get the count for the badge)
-  let cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  // FIXED: load cart with try/catch to handle corrupted data
+  let cart;
+  try {
+    cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  } catch (e) {
+    console.error("Failed to parse cart from localStorage:", e);
+    cart = [];
+  }
 
   const existing = cart.find(i => i.id === productId);
   if (existing) {
@@ -156,7 +163,13 @@ function addToCart(productId) {
 function updateCartBadge() {
   const badge = document.getElementById("cart-count");
   if (!badge) return;
-  let cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  let cart;
+  try {
+    cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  } catch (e) {
+    console.error("Failed to parse cart from localStorage:", e);
+    cart = [];
+  }
   const total = cart.reduce((sum, i) => sum + i.qty, 0);
   badge.textContent = total;
 }
